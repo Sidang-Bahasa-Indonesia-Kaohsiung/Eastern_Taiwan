@@ -446,6 +446,9 @@ html, body {
 #pin-gate .pin-sub { margin:0 0 20px; font-size:14px; line-height:1.55; color:#475569; }
 #pin-gate input { width:100%; box-sizing:border-box; height:54px; padding:10px 14px; border:2px solid #99d5cc; border-radius:14px; font-size:22px; letter-spacing:.35em; text-align:center; outline:none; background:#f0fdfa; color:#134e4a; }
 #pin-gate input:focus { border-color:#0f766e; background:#fff; }
+#pin-gate .pin-dots { display:flex; justify-content:center; gap:14px; margin:14px 0 2px; }
+#pin-gate .pin-dot { width:14px; height:14px; border-radius:50%; border:2px solid #94a3b8; background:#fff; box-sizing:border-box; transition:background .15s, border-color .15s, transform .15s; }
+#pin-gate .pin-dot.filled { background:#111827; border-color:#111827; transform:scale(1.08); }
 #pin-gate button { width:100%; height:52px; margin-top:14px; border:none; border-radius:14px; background:#0f766e; color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
 #pin-gate button:disabled { opacity:.55; cursor:default; }
 #pin-gate .pin-error { min-height:20px; margin:12px 0 0; font-size:13.5px; line-height:1.5; color:#d93025; font-weight:700; }
@@ -459,8 +462,10 @@ html, body {
     <h1 id="pin-gate-title">Peta Eastern Taiwan</h1>
     <p class="pin-sub">Masukkan PIN untuk membuka peta.<br>請輸入 PIN 以開啟地圖。</p>
     <input id="pin-gate-input" type="password" inputmode="numeric" autocomplete="off"
-           placeholder="PIN" aria-label="PIN"
+           placeholder="PIN" aria-label="PIN (4 angka / 4位數)"
+           oninput="updatePinDots()"
            onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitAppPin();}">
+    <div class="pin-dots" aria-hidden="true"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
     <button id="pin-gate-btn" type="button" onclick="submitAppPin()">Masuk / 進入</button>
     <p id="pin-gate-checking" class="pin-checking">Memeriksa PIN… / 確認中…</p>
     <p id="pin-gate-error" class="pin-error" role="alert"></p>
@@ -734,6 +739,15 @@ let pinAuthenticated = false;
 let pinAuthInProgress = false;
 let pinGateStarted = false;
 
+// PIN入力欄の下の4つの点。入力した桁数だけ黒く埋まる（●●○○）
+function updatePinDots() {
+  const input = document.getElementById('pin-gate-input');
+  const count = input ? input.value.replace(/\s/g, '').length : 0;
+  document.querySelectorAll('#pin-gate .pin-dot').forEach((dot, i) => {
+    dot.classList.toggle('filled', i < count);
+  });
+}
+
 function showPinGate(message) {
   const gate = document.getElementById('pin-gate');
   if (gate) gate.style.display = 'flex';
@@ -749,6 +763,7 @@ function showPinGate(message) {
     input.value = '';
     setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
+  updatePinDots();
 }
 
 function showPinChecking() {
@@ -762,6 +777,7 @@ function showPinChecking() {
   const btn = document.getElementById('pin-gate-btn');
   if (input) input.disabled = true;
   if (btn) btn.disabled = true;
+  updatePinDots();
 }
 
 function hidePinGate() {
@@ -815,6 +831,7 @@ function verifyAppPin(pin) {
         showPinGate('Gagal memeriksa PIN. Periksa koneksi lalu coba lagi. / 無法確認 PIN，請檢查網路後再試一次。');
         const input = document.getElementById('pin-gate-input');
         if (input && !input.value) input.value = pin;
+        updatePinDots();
       }
       console.error('PIN verification error:', err && err.message ? err.message : err);
     })
