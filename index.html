@@ -676,6 +676,10 @@ html, body {
   <div id="det-penyiar-dropdown" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; margin-top:4px; box-shadow:0 6px 18px rgba(0,0,0,0.15); overflow:hidden;">
     <input type="text" id="det-penyiar-search" placeholder="Cari penyiar..." oninput="renderDetPenyiarList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
     <div id="det-penyiar-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
+    <div style="display:flex; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
+      <input type="text" id="det-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addPenyiarFromInput('det');}" style="flex:1; min-width:0; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+      <button type="button" id="det-penyiar-add-btn" onclick="addPenyiarFromInput('det')" style="flex:0 0 auto; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
+    </div>
   </div>
 </div>
 <button id="b-sv" class="save-btn" onclick="sv()">SIMPAN DATA</button>
@@ -730,7 +734,8 @@ if (typeof window.google === 'undefined') {
             getInitialData(...a) { call('getInitialData', a, false); },
             getData(...a) { call('getData', a, false); },
             updateSpreadsheet(...a) { call('updateSpreadsheet', a, true); },
-            saveNewAddress(...a) { call('saveNewAddress', a, true); }
+            saveNewAddress(...a) { call('saveNewAddress', a, true); },
+            addPenyiar(...a) { call('addPenyiar', a, true); }
           };
         }
         return makeRunner(null, null);
@@ -1369,6 +1374,9 @@ function setNearestDistrict(la, lo) {
 
   allP.forEach(p => {
     if (p.isUniversity) return;
+    // Mes / Toko（建物の種類）と花蓮縣・台東縣（見出し）は地区として自動選択しない
+    const distName = String(p.district || '').trim();
+    if (!distName || distName.toLowerCase() === 'mes' || distName.toLowerCase() === 'toko' || distName === '花蓮縣' || distName === '台東縣') return;
     const d = Math.pow(p.lat - la, 2) + Math.pow(p.lon - lo, 2);
     if (d < nearestDist) {
       nearestDist = d;
@@ -1853,6 +1861,113 @@ function ensurePenyiarOptionsLoaded() {
   }
 }
 
+function refreshPenyiarOptions() {
+  const selectIds = ['i-p', 'new-penyiar', 'new-reporter'];
+  const currentValues = {};
+  selectIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) currentValues[id] = el.value;
+  });
+
+  const seen = new Set();
+  window._allPenyiarList = (window._allPenyiarList || [])
+    .map(name => String(name || '').replace(/\s+/g, ' ').trim())
+    .filter(name => {
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+
+  selectIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '<option value="">-- Pilih --</option>';
+    window._allPenyiarList.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      el.appendChild(opt);
+    });
+    if (currentValues[id] && window._allPenyiarList.includes(currentValues[id])) {
+      el.value = currentValues[id];
+    }
+  });
+
+  renderNewPenyiarList();
+  renderDetPenyiarList();
+  if (typeof renderReporterList === 'function') renderReporterList();
+}
+
+let _addingPenyiar = false;
+
+function addPenyiarFromInput(context) {
+  if (_addingPenyiar) return;
+  const input = document.getElementById(context + '-penyiar-new-name');
+  if (!input) return;
+  const name = input.value.replace(/\s+/g, ' ').trim();
+  if (!name) {
+    input.focus();
+    if (typeof showToast === 'function') showToast('Nama masih kosong / 名前を入力してください');
+    return;
+  }
+  if (name.length > 80) {
+    input.focus();
+    if (typeof showToast === 'function') showToast('Nama terlalu panjang / 名前が長すぎます');
+    return;
+  }
+
+  const controls = [
+    document.getElementById('new-penyiar-new-name'),
+    document.getElementById('new-penyiar-add-btn'),
+    document.getElementById('det-penyiar-new-name'),
+    document.getElementById('det-penyiar-add-btn')
+  ].filter(Boolean);
+  const addButton = document.getElementById(context + '-penyiar-add-btn');
+  const originalButtonText = addButton ? addButton.textContent : '';
+
+  _addingPenyiar = true;
+  controls.forEach(el => { el.disabled = true; });
+  if (addButton) addButton.textContent = 'Menyimpan...';
+
+  const finish = () => {
+    _addingPenyiar = false;
+    controls.forEach(el => { el.disabled = false; });
+    if (addButton) addButton.textContent = originalButtonText;
+  };
+
+  google.script.run
+    .withSuccessHandler(result => {
+      finish();
+      const savedName = String((result && result.name) || name).trim();
+      if (!Array.isArray(window._allPenyiarList)) window._allPenyiarList = [];
+      window._allPenyiarList.push(savedName);
+      refreshPenyiarOptions();
+      input.value = '';
+      const search = document.getElementById(context + '-penyiar-search');
+      if (search) search.value = '';
+      if (context === 'new') selectNewPenyiar(savedName);
+      else selectDetPenyiar(savedName);
+      if (typeof saveMapCache === 'function' && Array.isArray(allP) && allP.length > 0) {
+        saveMapCache(window._cachedAreaData || [], window._allPenyiarList);
+      }
+      if (typeof showToast === 'function') {
+        showToast(result && result.duplicate
+          ? 'Nama sudah ada: ' + savedName
+          : '✅ Nama ditambahkan: ' + savedName);
+      }
+    })
+    .withFailureHandler(err => {
+      finish();
+      input.focus();
+      if (typeof showToast === 'function') {
+        showToast('Gagal menambah nama: ' + ((err && err.message) || err));
+      }
+    })
+    .addPenyiar(name);
+}
+
 function selectDetPenyiar(name) {
   ensurePenyiarOptionsLoaded();
   const sel = document.getElementById('i-p');
@@ -2052,7 +2167,12 @@ function fP() {
   mLayer.addLayers(markers);
 }
 
-function selA(i,n,la,lo){ isFirstDataLoad = false; selD=i; document.getElementById('curD').innerText=n; if(la) map.flyTo([la,lo],16); fP(); cls(); }
+function selA(i,n,la,lo){
+  // Mes / Toko（建物の種類）と花蓮縣・台東縣（見出し）は地区として選択しない
+  const key = String(i || '').trim();
+  if (key.toLowerCase() === 'mes' || key.toLowerCase() === 'toko' || key === '花蓮縣' || key === '台東縣') { i = 'all'; n = 'Semua Wilayah'; }
+  isFirstDataLoad = false; selD=i; document.getElementById('curD').innerText=n; if(la) map.flyTo([la,lo],16); fP(); cls();
+}
 function doSearch() {
   let val = document.getElementById('s-input').value.trim().toLowerCase();
   let resDiv = document.getElementById('s-res');
@@ -3605,6 +3725,10 @@ function runAutoGrouping() {
       <div id="new-penyiar-dropdown" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; margin-top:4px; box-shadow:0 6px 18px rgba(0,0,0,0.15); overflow:hidden;">
         <input type="text" id="new-penyiar-search" placeholder="Cari penyiar..." oninput="renderNewPenyiarList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
         <div id="new-penyiar-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
+        <div style="display:flex; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
+          <input type="text" id="new-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addPenyiarFromInput('new');}" style="flex:1; min-width:0; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+          <button type="button" id="new-penyiar-add-btn" onclick="addPenyiarFromInput('new')" style="flex:0 0 auto; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
+        </div>
       </div>
     </div>
 
