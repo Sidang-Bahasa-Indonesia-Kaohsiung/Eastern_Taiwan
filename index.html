@@ -94,7 +94,7 @@ html, body {
   user-select: none;
 }
 
-.info-btn, .plus-form-btn {
+.info-btn, .plus-form-btn, .cache-clear-btn {
   width: 44px;
   height: 44px;
   background: #fff;
@@ -108,7 +108,7 @@ html, body {
   transition: background 0.2s;
   padding: 0;
 }
-.info-btn:active, .plus-form-btn:active { background: #f0f0f0; }
+.info-btn:active, .plus-form-btn:active, .cache-clear-btn:active { background: #f0f0f0; }
 
 .filter-container {
   flex: 1;
@@ -440,6 +440,13 @@ html, body {
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <button id="cacheClearBtn" class="cache-clear-btn" onclick="forceClearMapCache()" title="キャッシュを消して最新データを読み直す / Hapus cache &amp; muat ulang" aria-label="キャッシュを消して最新データを読み直す">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c62828" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+        <polyline points="21 3 21 9 15 9"></polyline>
       </svg>
     </button>
 
@@ -1367,16 +1374,71 @@ function setNearestDistrict(la, lo) {
   }
 }
 
-const MAP_CACHE_KEY = 'peta_new_region_cache_v1';
+// v2: v1時代の古いピン（高雄など）が残らないようキーを上げた。
+// 起動時に旧バージョンのキーはすべて削除する。
+const MAP_CACHE_KEY = 'peta_new_region_cache_v2';
+const MAP_CACHE_KEY_PREFIX = 'peta_new_region_cache';
+
+function clearAllMapCacheKeys() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(MAP_CACHE_KEY_PREFIX) === 0) keys.push(k);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+    return keys.length;
+  } catch (e) { return 0; }
+}
+
+function clearOldMapCacheKeys() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(MAP_CACHE_KEY_PREFIX) === 0 && k !== MAP_CACHE_KEY) keys.push(k);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+}
+
+// 左列の赤い再読み込みボタン／?clearCache=1 で強制クリア。
+// キャッシュと表示中のピンを全部消して、サーバーから取り直す。
+let _cacheSaveGeneration = 0;
+
+function forceClearMapCache() {
+  _cacheSaveGeneration++; // 予約済みの遅延保存がクリア後に復活させない
+  clearAllMapCacheKeys();
+  _lastAppliedVer = null;
+  allP = [];
+  window._cachedAreaData = [];
+  window._allPenyiarList = [];
+  window._topAreaOrder = [];
+  if (typeof mLayer !== 'undefined' && mLayer && mLayer.clearLayers) mLayer.clearLayers();
+  selD = 'all';
+  const districtLabel = document.getElementById('curD');
+  if (districtLabel) districtLabel.innerText = 'Semua Wilayah';
+  isFetchingMapData = false;
+  initialFetchStarted = false;
+  if (typeof showToast === 'function') showToast('🧹 Cache dihapus. Memuat data terbaru...');
+  fetchData(23.8, 120.9, true);
+}
 
 function saveMapCache(areaData, penyiarList) {
+  const generation = _cacheSaveGeneration;
   setTimeout(() => {
+    if (generation !== _cacheSaveGeneration) return; // クリア済みなら保存しない
     try {
+      clearOldMapCacheKeys();
       const prev = JSON.parse(localStorage.getItem(MAP_CACHE_KEY) || '{}');
       localStorage.setItem(MAP_CACHE_KEY, JSON.stringify({
         allPins: allP || [],
-        areaData: Array.isArray(areaData) && areaData.length > 0 ? areaData : (prev.areaData || window._cachedAreaData || []),
-        penyiarList: Array.isArray(penyiarList) && penyiarList.length > 0 ? penyiarList : (prev.penyiarList || window._allPenyiarList || [])
+        // 空配列もサーバーの正として保存し、古いリストを復活させない
+        areaData: Array.isArray(areaData) ? areaData : (prev.areaData || window._cachedAreaData || []),
+        penyiarList: Array.isArray(penyiarList) ? penyiarList : (prev.penyiarList || window._allPenyiarList || []),
+        _ver: _lastAppliedVer || null,
+        pinCount: (allP || []).length,
+        savedAt: Date.now()
       }));
     } catch (e) {}
   }, 50);
@@ -1384,6 +1446,12 @@ function saveMapCache(areaData, penyiarList) {
 
 function loadMapCache() {
   try {
+    // URLに ?clearCache=1 が付いていたら強制クリアしてキャッシュを使わない
+    if (/[?&]clearCache=1(?:&|$)/.test(location.search || '')) {
+      clearAllMapCacheKeys();
+      return false;
+    }
+    clearOldMapCacheKeys();
     let raw = localStorage.getItem(MAP_CACHE_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw);
@@ -1399,9 +1467,14 @@ let _lastAppliedVer = null;
 
 function applyMapData(r, changeDistrict = false, fromCache = false) {
   if (!r || !Array.isArray(r.allPins)) return;
-  // ピンが0件でも地区・伝道者リストは反映する（新地域の空シート対策）
-  if (r.allPins.length === 0 && !(Array.isArray(r.areaData) && r.areaData.length > 0) && !(Array.isArray(r.penyiarList) && r.penyiarList.length > 0)) return;
-  if (!fromCache && r._ver && r._ver === _lastAppliedVer) return;
+  // キャッシュ側の空データは無視。サーバー側は0件でも正として反映し、
+  // シートで消したピンがキャッシュから復活しないようにする。
+  if (fromCache && r.allPins.length === 0 && !(Array.isArray(r.areaData) && r.areaData.length > 0) && !(Array.isArray(r.penyiarList) && r.penyiarList.length > 0)) return;
+  // サーバー優先: 件数がキャッシュ表示と違う場合はもちろん、
+  // 同じ件数でもサーバーの内容で必ず上書きする。
+  // ただし全く同じ _ver の再取得だけは再描画を省く（内容が同一のため）。
+  const serverCountDiffers = !fromCache && Array.isArray(allP) && allP.length !== r.allPins.length;
+  if (!fromCache && !serverCountDiffers && r._ver && r._ver === _lastAppliedVer) return;
   if (r._ver) _lastAppliedVer = r._ver;
   allP = r.allPins;
 
@@ -1462,6 +1535,14 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
     tokoDiv.style.color = '#6A1B9A';
     tokoDiv.onclick = () => selA('Toko', 'Toko');
     l.appendChild(tokoDiv);
+  } else if (!fromCache) {
+    // サーバーが地区0件なら、古い地区リストも画面から消す
+    window._cachedAreaData = [];
+    window._topAreaOrder = [];
+    const distSel = document.getElementById('new-alamat-dist');
+    if (distSel) distSel.innerHTML = '<option value="">-- Pilih --</option>';
+    const l = document.getElementById('optL');
+    if (l) l.innerHTML = '<div class="option-item" onclick="selA(\'all\',\'Semua Wilayah\')">Semua Wilayah</div>';
   }
 
   if (Array.isArray(r.penyiarList) && r.penyiarList.length > 0) {
@@ -1491,6 +1572,13 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
         o3.value = o3.innerText = p;
         newRep.appendChild(o3);
       }
+    });
+  } else if (!fromCache) {
+    // サーバーが伝道者0件なら、古いリストも画面・キャッシュから消す
+    window._allPenyiarList = [];
+    ['i-p', 'new-penyiar', 'new-reporter'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<option value="">-- Pilih --</option>';
     });
   }
 
