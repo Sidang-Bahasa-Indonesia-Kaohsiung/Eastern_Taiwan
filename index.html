@@ -437,22 +437,22 @@ html, body {
 .ag-district-heading--hualien { color:#0f766e; background:#e6f4f1; border-top:3px solid #0f766e; }
 .ag-district-heading--taitung { color:#c2410c; background:#fff1e6; border-top:3px solid #ea580c; }
 
-/* APP_PIN 認証画面（東部ティール） */
-#pin-gate { position:fixed; inset:0; z-index:30000; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; background:linear-gradient(160deg,#0f766e 0%,#115e59 55%,#134e4a 100%); font-family:sans-serif; }
-#pin-gate .pin-card { width:100%; max-width:340px; background:#fff; border-radius:24px; padding:30px 24px 24px; box-sizing:border-box; text-align:center; box-shadow:0 18px 45px rgba(0,0,0,.35); }
-#pin-gate .pin-badge { width:64px; height:64px; margin:0 auto 14px; border-radius:16px; overflow:hidden; box-shadow:0 6px 16px rgba(15,118,110,.35); }
-#pin-gate .pin-badge svg { width:100%; height:100%; display:block; }
-#pin-gate h1 { margin:0 0 6px; font-size:20px; color:#134e4a; }
-#pin-gate .pin-sub { margin:0 0 20px; font-size:14px; line-height:1.55; color:#475569; }
-#pin-gate .pin-field { position:relative; width:100%; box-sizing:border-box; height:54px; border:2px solid #99d5cc; border-radius:14px; background:#f0fdfa; display:flex; align-items:center; justify-content:center; gap:18px; cursor:text; }
-#pin-gate .pin-field:focus-within { border-color:#0f766e; background:#fff; }
-#pin-gate .pin-field-label { font-size:22px; font-weight:700; letter-spacing:.18em; color:#134e4a; }
-#pin-gate input { position:absolute; inset:0; width:100%; height:100%; box-sizing:border-box; margin:0; padding:0; border:none; border-radius:14px; outline:none; background:transparent; color:transparent; caret-color:transparent; font-size:22px; text-align:center; }
-#pin-gate .pin-dots { display:flex; justify-content:center; gap:14px; }
-#pin-gate .pin-dot { width:15px; height:15px; border-radius:50%; border:2px solid #94a3b8; background:#fff; box-sizing:border-box; transition:background .15s, border-color .15s, transform .15s; }
-#pin-gate .pin-dot.filled { background:#111827; border-color:#111827; transform:scale(1.08); }
-#pin-gate button { width:100%; height:52px; margin-top:14px; border:none; border-radius:14px; background:#0f766e; color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
+/* APP_PIN 認証画面（高雄方式・東部ティール #0f766e） */
+#pin-gate { position:fixed; inset:0; z-index:30000; display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box; background:linear-gradient(165deg,#134e4a 0%,#0b3b38 55%,#042f2e 100%); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+#pin-gate .pin-card { width:100%; max-width:430px; background:#fff; border-radius:28px; padding:42px 30px 34px; box-sizing:border-box; text-align:center; box-shadow:0 22px 55px rgba(0,0,0,.4); }
+#pin-gate .pin-lock { font-size:44px; line-height:1; margin:0 0 20px; }
+#pin-gate h1 { margin:0 0 14px; font-size:29px; font-weight:800; letter-spacing:.01em; color:#0f766e; }
+#pin-gate .pin-sub { margin:0; font-size:17px; line-height:1.55; color:#4b5563; }
+#pin-gate .pin-field { position:relative; width:100%; box-sizing:border-box; height:66px; margin-top:30px; border:2px solid #0f766e; border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center; cursor:text; }
+#pin-gate .pin-field:focus-within { border-color:#115e59; box-shadow:0 0 0 3px rgba(15,118,110,.18); }
+#pin-gate input { position:absolute; inset:0; width:100%; height:100%; box-sizing:border-box; margin:0; padding:0; border:none; border-radius:16px; outline:none; background:transparent; color:transparent; caret-color:transparent; font-size:22px; text-align:center; }
+#pin-gate .pin-dots { display:flex; justify-content:center; align-items:center; gap:18px; }
+#pin-gate .pin-dot { width:11px; height:11px; border-radius:50%; background:#9ca3af; box-sizing:border-box; transition:background .15s, transform .15s; }
+#pin-gate .pin-dot.filled { background:#042f2e; transform:scale(1.35); }
+#pin-gate button { width:100%; height:64px; margin-top:38px; border:none; border-radius:16px; background:#0f766e; color:#fff; font-size:20px; font-weight:800; letter-spacing:.04em; cursor:pointer; }
+#pin-gate button:active { background:#115e59; }
 #pin-gate button:disabled { opacity:.55; cursor:default; }
+@media (max-width:420px){ #pin-gate{padding:16px;} #pin-gate .pin-card{padding:34px 22px 28px; border-radius:24px;} #pin-gate h1{font-size:25px;} #pin-gate .pin-sub{font-size:16px;} }
 #pin-gate .pin-error { min-height:20px; margin:12px 0 0; font-size:13.5px; line-height:1.5; color:#d93025; font-weight:700; }
 #pin-gate .pin-checking { margin:12px 0 0; font-size:13.5px; color:#0f766e; font-weight:700; display:none; }
 </style>
@@ -460,18 +460,17 @@ html, body {
 <body>
 <div id="pin-gate" role="dialog" aria-modal="true" aria-labelledby="pin-gate-title">
   <div class="pin-card">
-    <div class="pin-badge" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gunung dan laut / 山與海"><rect width="64" height="64" rx="14" fill="#0f766e"/><circle cx="47" cy="15" r="5" fill="#99f6e4"/><path d="M6 43 L23 19 L32 31 L39 23 L58 43 Z" fill="#ffffff"/><path d="M9 49 q6-5 12 0 t12 0 t12 0 t10 0" fill="none" stroke="#5eead4" stroke-width="3.6" stroke-linecap="round"/><path d="M14 56 q6-5 12 0 t12 0 t12 0" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="3.2" stroke-linecap="round"/></svg></div>
-    <h1 id="pin-gate-title">Peta Eastern Taiwan</h1>
-    <p class="pin-sub">Masukkan PIN untuk membuka peta.<br>請輸入 PIN 以開啟地圖。</p>
+    <div class="pin-lock" aria-hidden="true">🔒</div>
+    <h1 id="pin-gate-title">Kode Akses / 密碼</h1>
+    <p class="pin-sub">Masukkan 4 digit angka<br>請輸入4位數密碼</p>
     <label class="pin-field" for="pin-gate-input">
-      <span class="pin-field-label" aria-hidden="true">PIN</span>
       <span class="pin-dots" aria-hidden="true"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></span>
       <input id="pin-gate-input" type="password" inputmode="numeric" autocomplete="off"
-             aria-label="PIN (4 angka / 4位數)"
+             aria-label="Kode Akses / 密碼 (4 angka / 4位數)"
              oninput="updatePinDots()"
              onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitAppPin();}">
     </label>
-    <button id="pin-gate-btn" type="button" onclick="submitAppPin()">Masuk / 進入</button>
+    <button id="pin-gate-btn" type="button" onclick="submitAppPin()">MASUK / 確認</button>
     <p id="pin-gate-checking" class="pin-checking">Memeriksa PIN… / 確認中…</p>
     <p id="pin-gate-error" class="pin-error" role="alert"></p>
   </div>
