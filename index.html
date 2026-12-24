@@ -1107,7 +1107,7 @@ function opD(p) {
   if (sidangEl) {
     const sidangName = String(p.sidang || p.congregation || '').trim();
     if (sidangName) {
-      sidangEl.textContent = '🏠 Sidang（會眾名）:\n' + sidangName;
+      sidangEl.textContent = '🏠 ' + sidangName;
       sidangEl.style.display = 'block';
     } else {
       sidangEl.textContent = '';
