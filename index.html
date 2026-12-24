@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Peta SBIK</title>
+  <title>Peta Wilayah Baru</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='16'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='64' height='64' fill='%23e0f2fe'/%3E%3Cpath d='M0 44 L64 24 V64 H0 Z' fill='%23bbf7d0'/%3E%3Cpath d='M-4 18 L68 50' stroke='%23ffffff' stroke-width='6'/%3E%3Cpath d='M16 64 L44 0' stroke='%23ffffff' stroke-width='5'/%3E%3C/g%3E%3Cpath d='M32 10 C22.6 10 15 17.6 15 27 C15 39.5 32 54 32 54 C32 54 49 39.5 49 27 C49 17.6 41.4 10 32 10 Z' fill='%23ea4335' stroke='%23ffffff' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='27' r='6.5' fill='%23ffffff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -661,8 +661,18 @@ html, body {
 </div>
 
 <script>
-// ★ ステップ1で作った新しいGASのURLをここに貼ってください ★
-const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzRFQW7Aaq-iiSyUs2TvofE4CDaaaQ0zHMgAVnb9f4TpL3Za3sczZZfY8c8RwEC-qHa/exec";
+// ============================================================
+// ★ 新しい地域用 GAS のセットアップ手順 ★
+// 1. https://script.google.com で新規プロジェクトを作る
+// 2. peta-new-region-gas.js の中身を全部コピーして Code.gs に貼る
+// 3. 右上「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」
+//    - 次のユーザーとして実行: 自分
+//    - アクセスできるユーザー: 全員
+// 4. 発行されたウェブアプリURL（.../exec で終わる）を
+//    下の GAS_API_URL の "" の中に貼る
+// ※ コードを直したら「デプロイを管理」→ 編集 → バージョン「新バージョン」で再デプロイ
+// ============================================================
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz2mbA-Lhg_L6SZwXvr5x3EuMU3SJm55sQYKR3z3wvxBV5KJuDouolT5Xh5EtzUpq3vyg/exec"; // ← ここに新しいGASのウェブアプリURLを貼る
 
 if (typeof window.google === 'undefined') {
   window.google = {
@@ -670,6 +680,12 @@ if (typeof window.google === 'undefined') {
       run: (() => {
         function makeRunner(onSuccess, onFailure) {
           const call = (action, args, isPost) => {
+            if (!GAS_API_URL) {
+              const err = new Error('GAS_API_URL が未設定です。HTML冒頭の手順で新しいGASのURLを貼ってください。');
+              console.warn(err.message);
+              if (onFailure) onFailure(err);
+              return;
+            }
             const url = isPost
               ? GAS_API_URL
               : `${GAS_API_URL}?action=${encodeURIComponent(action)}&args=${encodeURIComponent(JSON.stringify(args))}`;
@@ -722,7 +738,7 @@ function init() {
     const curD = document.getElementById('curD');
     if(curD) curD.innerText = msgs[Math.floor(Math.random() * msgs.length)];
 
-    map = L.map('map', {zoomControl: false, preferCanvas: true, tap: false, doubleClickZoom: false, maxZoom: 22}).setView([22.65, 120.35], 11);
+    map = L.map('map', {zoomControl: false, preferCanvas: true, tap: false, doubleClickZoom: false, maxZoom: 22}).setView([23.8, 120.9], 8);
     setupDoubleTapGmap();
     L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
       attribution: '© <a href="https://maps.nlsc.gov.tw/">内政部地政司</a>',
@@ -757,7 +773,7 @@ function init() {
     if (allP.length === 0) {
       startInitialFetch();
     } else {
-      fetchData(22.65, 120.35);
+      fetchData(23.8, 120.9);
     }
     if (window.parent === window) {
       goL(true);
@@ -1268,8 +1284,8 @@ function sv(){
     b.style.background = "#34A853";
     alert("Gagal menyimpan data. Silakan coba lagi.");
     console.error("updateSpreadsheet error:", err);
-    const lat = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lat : 22.65;
-    const lon = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lon : 120.35;
+    const lat = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lat : 23.8;
+    const lon = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lon : 120.9;
     if (typeof fetchData === 'function') fetchData(lat, lon, false);
     cls();
   })
@@ -1337,7 +1353,7 @@ function setNearestDistrict(la, lo) {
   }
 }
 
-const MAP_CACHE_KEY = 'sbik_map_cache_v1';
+const MAP_CACHE_KEY = 'peta_new_region_cache_v1';
 
 function saveMapCache(areaData, penyiarList) {
   setTimeout(() => {
@@ -1355,7 +1371,6 @@ function saveMapCache(areaData, penyiarList) {
 function loadMapCache() {
   try {
     let raw = localStorage.getItem(MAP_CACHE_KEY);
-    if (!raw) raw = localStorage.getItem('meeting_schedule_data_v2');
     if (!raw) return false;
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.allPins) && parsed.allPins.length > 0) {
@@ -1369,13 +1384,15 @@ function loadMapCache() {
 let _lastAppliedVer = null;
 
 function applyMapData(r, changeDistrict = false, fromCache = false) {
-  if (!r || !Array.isArray(r.allPins) || r.allPins.length === 0) return;
+  if (!r || !Array.isArray(r.allPins)) return;
+  // ピンが0件でも地区・伝道者リストは反映する（新地域の空シート対策）
+  if (r.allPins.length === 0 && !(Array.isArray(r.areaData) && r.areaData.length > 0) && !(Array.isArray(r.penyiarList) && r.penyiarList.length > 0)) return;
   if (!fromCache && r._ver && r._ver === _lastAppliedVer) return;
   if (r._ver) _lastAppliedVer = r._ver;
   allP = r.allPins;
 
   if ((isFirstDataLoad || changeDistrict) && allP.length > 0) {
-    const targetLocation = userLocation || { lat: 22.65, lon: 120.35 };
+    const targetLocation = userLocation || { lat: 23.8, lon: 120.9 };
     setNearestDistrict(targetLocation.lat, targetLocation.lon);
   }
 
@@ -1392,6 +1409,18 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
 
   if (areaList.length > 0) {
     window._cachedAreaData = areaList;
+    // 新規追加フォームの地区プルダウンをデータから作る（新地域用）
+    const distSel = document.getElementById('new-alamat-dist');
+    if (distSel) {
+      const prevVal = distSel.value;
+      distSel.innerHTML = '<option value="">-- Pilih --</option>';
+      areaList.forEach(a => {
+        const o = document.createElement('option');
+        o.value = o.innerText = a.name;
+        distSel.appendChild(o);
+      });
+      if (prevVal) distSel.value = prevVal;
+    }
     let l = document.getElementById('optL');
     l.innerHTML = '<div class="option-item" onclick="selA(\'all\',\'Semua Wilayah\')">Semua Wilayah</div>';
 
@@ -1727,8 +1756,8 @@ function startInitialFetch() {
   const districtLabel = document.getElementById('curD');
   if (districtLabel) districtLabel.innerText = 'Semua Wilayah';
 
-  map.setView([22.65, 120.35], 11);
-  fetchData(22.65, 120.35);
+  map.setView([23.8, 120.9], 8);
+  fetchData(23.8, 120.9);
 }
 
 let isLocating = false;
@@ -2246,8 +2275,8 @@ function saveNewAddress() {
 
         closePlusModal();
         if (typeof fetchData === 'function') {
-          const lat = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lat : 22.65;
-          const lon = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lon : 120.35;
+          const lat = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lat : 23.8;
+          const lon = (typeof userLocation !== 'undefined' && userLocation) ? userLocation.lon : 120.9;
           fetchData(lat, lon, false);
         }
       }, 1000);
@@ -2459,7 +2488,7 @@ function selectAgDistrict(val) {
         map.setView([userLocation.lat, userLocation.lon], 17);
       } else {
         map.once('moveend', () => { if (typeof fP === 'function') fP(); });
-        map.setView([22.65, 120.35], 11);
+        map.setView([23.8, 120.9], 8);
       }
       if (typeof fP === 'function') fP();
       return;
@@ -3352,12 +3381,7 @@ function runAutoGrouping() {
       <label>📍 Kota / Distrik<span style="color:red"> *</span></label>
       <select id="new-alamat-dist" onchange="checkDuplicateRealtime()">
         <option value="">-- Pilih --</option>
-        <optgroup label="高雄市">
-          <option value="高雄市鼓山區">高雄市鼓山區</option><option value="高雄市左營區">高雄市左營區</option><option value="高雄市楠梓區">高雄市楠梓區</option><option value="高雄市橋頭區">高雄市橋頭區</option><option value="高雄市三民區">高雄市三民區</option><option value="高雄市新興區">高雄市新興區</option><option value="高雄市前金區">高雄市前金區</option><option value="高雄市鹽埕區">高雄市鹽埕區</option><option value="高雄市苓雅區">高雄市苓雅區</option><option value="高雄市大社區">高雄市大社區</option><option value="高雄市仁武區">高雄市仁武區</option><option value="高雄市鳥松區">高雄市鳥松區</option><option value="高雄市大樹區">高雄市大樹區</option><option value="高雄市鳳山區">高雄市鳳山區</option><option value="高雄市大寮區">高雄市大寮區</option><option value="高雄市林園區">高雄市林園區</option><option value="高雄市前鎮區">高雄市前鎮區</option><option value="高雄市小港區">高雄市小港區</option><option value="高雄市旗津區">高雄市旗津區</option><option value="高雄市旗山區">高雄市旗山區</option><option value="高雄市美濃區">高雄市美濃區</option><option value="高雄市六龜區">高雄市六龜區</option>
-        </optgroup>
-        <optgroup label="屏東縣">
-          <option value="屏東縣屏東市">屏東縣屏東市</option><option value="屏東縣九如鄉">屏東縣九如鄉</option><option value="屏東縣里港鄉">屏東縣里港鄉</option><option value="屏東縣高樹鄉">屏東縣高樹鄉</option><option value="屏東縣鹽埔鄉">屏東縣鹽埔鄉</option><option value="屏東縣長治鄉">屏東縣長治鄉</option><option value="屏東縣内埔鄉">屏東縣内埔鄉</option><option value="屏東縣万丹鄉">屏東縣万丹鄉</option><option value="屏東縣竹田鄉">屏東縣竹田鄉</option><option value="屏東縣万巒鄉">屏東縣万巒鄉</option><option value="屏東縣潮州鎮">屏東縣潮州鎮</option><option value="屏東縣新園鄉">屏東縣新園鄉</option><option value="屏東縣崁頂鄉">屏東縣崁頂鄉</option><option value="屏東縣南州鄉">屏東縣南州鄉</option><option value="屏東縣東港鎮">屏東縣東港鎮</option><option value="屏東縣林邊鄉">屏東縣林邊鄉</option><option value="屏東縣新埤鄉">屏東縣新埤鄉</option><option value="屏東縣佳冬鄉">屏東縣佳冬鄉</option><option value="屏東縣枋寮鄉">屏東縣枋寮鄉</option><option value="屏東縣恒春鎮">屏東縣恒春鎮</option><option value="屏東縣満州鄉">屏東縣満州鄉</option><option value="屏東縣牡丹鄉">屏東縣牡丹鄉</option><option value="屏東縣霧台鄉">屏東縣霧台鄉</option><option value="屏東縣泰武鄉">屏東縣泰武鄉</option><option value="屏東縣麟洛鄉">屏東縣麟洛鄉</option><option value="屏東縣瑪家鄉">屏東縣瑪家鄉</option>
-        </optgroup>
+          <!-- 地区リストはスプレッドシートのデータ（areaData）から自動で入ります -->
       </select>
     </div>
 
