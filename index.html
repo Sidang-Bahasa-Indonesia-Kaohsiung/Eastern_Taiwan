@@ -672,7 +672,7 @@ html, body {
     <input type="text" id="det-penyiar-search" placeholder="Cari penyiar..." oninput="renderDetPenyiarList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
     <div id="det-penyiar-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
     <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
-      <input type="text" id="det-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPenyiarFromInput('det');}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+      <input type="text" id="det-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新名字" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPenyiarFromInput('det');}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
       <button type="button" id="det-penyiar-add-btn" onclick="addPenyiarFromInput('det')" style="width:100%; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
     </div>
   </div>
@@ -702,7 +702,7 @@ if (typeof window.google === 'undefined') {
         function makeRunner(onSuccess, onFailure) {
           const call = (action, args, isPost) => {
             if (!GAS_API_URL) {
-              const err = new Error('GAS_API_URL が未設定です。HTML冒頭の手順で新しいGASのURLを貼ってください。');
+              const err = new Error('GAS_API_URL belum diatur / 尚未設定 GAS_API_URL');
               console.warn(err.message);
               if (onFailure) onFailure(err);
               return;
@@ -1107,7 +1107,7 @@ function opD(p) {
   if (sidangEl) {
     const sidangName = String(p.sidang || p.congregation || '').trim();
     if (sidangName) {
-      sidangEl.textContent = '🏠 Sidang（会衆名）: ' + sidangName;
+      sidangEl.textContent = '🏠 Sidang（會眾名）: ' + sidangName;
       sidangEl.style.display = 'block';
     } else {
       sidangEl.textContent = '';
@@ -1300,7 +1300,7 @@ function sv(){
       }
     }
   } catch (e) {
-    console.error("即時反映エラー:", e);
+    console.error("Error:", e);
   }
 
   b.style.background = "#1a73e8";
@@ -1919,12 +1919,12 @@ function addSharedNameFromInput(options) {
   const name = input.value.replace(/\s+/g, ' ').trim();
   if (!name) {
     input.focus();
-    if (typeof showToast === 'function') showToast('Nama masih kosong / 名前を入力してください');
+    if (typeof showToast === 'function') showToast('Nama masih kosong / 請輸入名字');
     return;
   }
   if (name.length > 80) {
     input.focus();
-    if (typeof showToast === 'function') showToast('Nama terlalu panjang / 名前が長すぎます');
+    if (typeof showToast === 'function') showToast('Nama terlalu panjang / 名字太長了');
     return;
   }
 
@@ -2739,16 +2739,26 @@ function populateAgDistricts() {
     list.map(d => ({ value: d, label: d }))
   );
 
-  listEl.innerHTML = items.map(item => {
-    const safeText = String(item.label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // 地区名をHTML文字列やインラインハンドラへ埋め込まない（XSS対策）。
+  // createElement + textContent + addEventListener で構築する。
+  listEl.textContent = '';
+  items.forEach(item => {
+    const el = document.createElement('div');
     if (agHeadings[item.value]) {
-      return `<div class="ag-district-heading ag-district-heading--${agHeadings[item.value]}" aria-hidden="true">${safeText}</div>`;
+      el.className = 'ag-district-heading ag-district-heading--' + agHeadings[item.value];
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = String(item.label);
+    } else {
+      const isSelected = item.value === currentVal;
+      el.className = 'ag-district-option';
+      el.style.cssText = isSelected
+        ? 'font-weight:800; color:#1a73e8; background:#eef5ff;'
+        : 'font-weight:600; color:#222;';
+      el.textContent = (isSelected ? '✓ ' : '') + String(item.label);
+      el.addEventListener('click', () => selectAgDistrict(item.value));
     }
-    const isSelected = item.value === currentVal;
-    const safeVal = String(item.value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    const activeStyle = isSelected ? 'font-weight:800; color:#1a73e8; background:#eef5ff;' : 'font-weight:600; color:#222;';
-    return `<div class="ag-district-option" onclick="selectAgDistrict('${safeVal}')" style="${activeStyle}">${isSelected ? '✓ ' : ''}${safeText}</div>`;
-  }).join('');
+    listEl.appendChild(el);
+  });
 }
 
 function toggleAgDistrictDropdown() {
@@ -3678,7 +3688,7 @@ function runAutoGrouping() {
         <input type="text" id="new-reporter-search" placeholder="Cari pelapor..." oninput="renderReporterList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
         <div id="reporter-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
         <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
-          <input type="text" id="new-reporter-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPelaporFromInput();}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+          <input type="text" id="new-reporter-new-name" maxlength="80" placeholder="＋ Nama baru / 新名字" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPelaporFromInput();}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
           <button type="button" id="new-reporter-add-btn" onclick="addPelaporFromInput()" style="width:100%; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
         </div>
       </div>
@@ -3780,7 +3790,7 @@ function runAutoGrouping() {
         <input type="text" id="new-penyiar-search" placeholder="Cari penyiar..." oninput="renderNewPenyiarList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
         <div id="new-penyiar-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
         <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
-          <input type="text" id="new-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPenyiarFromInput('new');}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+          <input type="text" id="new-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新名字" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPenyiarFromInput('new');}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
           <button type="button" id="new-penyiar-add-btn" onclick="addPenyiarFromInput('new')" style="width:100%; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
         </div>
       </div>
