@@ -444,10 +444,12 @@ html, body {
 #pin-gate .pin-badge svg { width:100%; height:100%; display:block; }
 #pin-gate h1 { margin:0 0 6px; font-size:20px; color:#134e4a; }
 #pin-gate .pin-sub { margin:0 0 20px; font-size:14px; line-height:1.55; color:#475569; }
-#pin-gate input { width:100%; box-sizing:border-box; height:54px; padding:10px 14px; border:2px solid #99d5cc; border-radius:14px; font-size:22px; letter-spacing:.35em; text-align:center; outline:none; background:#f0fdfa; color:#134e4a; }
-#pin-gate input:focus { border-color:#0f766e; background:#fff; }
-#pin-gate .pin-dots { display:flex; justify-content:center; gap:14px; margin:14px 0 2px; }
-#pin-gate .pin-dot { width:14px; height:14px; border-radius:50%; border:2px solid #94a3b8; background:#fff; box-sizing:border-box; transition:background .15s, border-color .15s, transform .15s; }
+#pin-gate .pin-field { position:relative; width:100%; box-sizing:border-box; height:54px; border:2px solid #99d5cc; border-radius:14px; background:#f0fdfa; display:flex; align-items:center; justify-content:center; gap:18px; cursor:text; }
+#pin-gate .pin-field:focus-within { border-color:#0f766e; background:#fff; }
+#pin-gate .pin-field-label { font-size:22px; font-weight:700; letter-spacing:.18em; color:#134e4a; }
+#pin-gate input { position:absolute; inset:0; width:100%; height:100%; box-sizing:border-box; margin:0; padding:0; border:none; border-radius:14px; outline:none; background:transparent; color:transparent; caret-color:transparent; font-size:22px; text-align:center; }
+#pin-gate .pin-dots { display:flex; justify-content:center; gap:14px; }
+#pin-gate .pin-dot { width:15px; height:15px; border-radius:50%; border:2px solid #94a3b8; background:#fff; box-sizing:border-box; transition:background .15s, border-color .15s, transform .15s; }
 #pin-gate .pin-dot.filled { background:#111827; border-color:#111827; transform:scale(1.08); }
 #pin-gate button { width:100%; height:52px; margin-top:14px; border:none; border-radius:14px; background:#0f766e; color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
 #pin-gate button:disabled { opacity:.55; cursor:default; }
@@ -461,11 +463,14 @@ html, body {
     <div class="pin-badge" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gunung dan laut / 山與海"><rect width="64" height="64" rx="14" fill="#0f766e"/><circle cx="47" cy="15" r="5" fill="#99f6e4"/><path d="M6 43 L23 19 L32 31 L39 23 L58 43 Z" fill="#ffffff"/><path d="M9 49 q6-5 12 0 t12 0 t12 0 t10 0" fill="none" stroke="#5eead4" stroke-width="3.6" stroke-linecap="round"/><path d="M14 56 q6-5 12 0 t12 0 t12 0" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="3.2" stroke-linecap="round"/></svg></div>
     <h1 id="pin-gate-title">Peta Eastern Taiwan</h1>
     <p class="pin-sub">Masukkan PIN untuk membuka peta.<br>請輸入 PIN 以開啟地圖。</p>
-    <input id="pin-gate-input" type="password" inputmode="numeric" autocomplete="off"
-           placeholder="PIN" aria-label="PIN (4 angka / 4位數)"
-           oninput="updatePinDots()"
-           onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitAppPin();}">
-    <div class="pin-dots" aria-hidden="true"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+    <label class="pin-field" for="pin-gate-input">
+      <span class="pin-field-label" aria-hidden="true">PIN</span>
+      <span class="pin-dots" aria-hidden="true"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></span>
+      <input id="pin-gate-input" type="password" inputmode="numeric" autocomplete="off"
+             aria-label="PIN (4 angka / 4位數)"
+             oninput="updatePinDots()"
+             onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitAppPin();}">
+    </label>
     <button id="pin-gate-btn" type="button" onclick="submitAppPin()">Masuk / 進入</button>
     <p id="pin-gate-checking" class="pin-checking">Memeriksa PIN… / 確認中…</p>
     <p id="pin-gate-error" class="pin-error" role="alert"></p>
@@ -739,7 +744,7 @@ let pinAuthenticated = false;
 let pinAuthInProgress = false;
 let pinGateStarted = false;
 
-// PIN入力欄の下の4つの点。入力した桁数だけ黒く埋まる（●●○○）
+// PIN入力枠の中、「PIN」の後ろの4つの点。入力した桁数だけ黒く埋まる（●●○○）
 function updatePinDots() {
   const input = document.getElementById('pin-gate-input');
   const count = input ? input.value.replace(/\s/g, '').length : 0;
