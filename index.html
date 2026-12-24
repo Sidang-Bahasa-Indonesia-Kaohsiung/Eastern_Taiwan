@@ -676,9 +676,9 @@ html, body {
   <div id="det-penyiar-dropdown" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; margin-top:4px; box-shadow:0 6px 18px rgba(0,0,0,0.15); overflow:hidden;">
     <input type="text" id="det-penyiar-search" placeholder="Cari penyiar..." oninput="renderDetPenyiarList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
     <div id="det-penyiar-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
-    <div style="display:flex; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
-      <input type="text" id="det-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addPenyiarFromInput('det');}" style="flex:1; min-width:0; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
-      <button type="button" id="det-penyiar-add-btn" onclick="addPenyiarFromInput('det')" style="flex:0 0 auto; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
+    <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
+      <input type="text" id="det-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPenyiarFromInput('det');}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+      <button type="button" id="det-penyiar-add-btn" onclick="addPenyiarFromInput('det')" style="width:100%; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
     </div>
   </div>
 </div>
@@ -735,7 +735,9 @@ if (typeof window.google === 'undefined') {
             getData(...a) { call('getData', a, false); },
             updateSpreadsheet(...a) { call('updateSpreadsheet', a, true); },
             saveNewAddress(...a) { call('saveNewAddress', a, true); },
-            addPenyiar(...a) { call('addPenyiar', a, true); }
+            addPenyiar(...a) { call('addPenyiar', a, true); },
+            // 報告者（Pelapor）と Penyiar は同一人物リストを共用する
+            addPelapor(...a) { call('addPelapor', a, true); }
           };
         }
         return makeRunner(null, null);
@@ -1427,6 +1429,7 @@ function clearOldMapCacheKeys() {
 // 左列の赤い再読み込みボタン／?clearCache=1 で強制クリア。
 // キャッシュと表示中のピンを全部消して、サーバーから取り直す。
 let _cacheSaveGeneration = 0;
+window._locallyAddedPenyiarNames = window._locallyAddedPenyiarNames || [];
 
 function forceClearMapCache() {
   _cacheSaveGeneration++; // 予約済みの遅延保存がクリア後に復活させない
@@ -1435,6 +1438,7 @@ function forceClearMapCache() {
   allP = [];
   window._cachedAreaData = [];
   window._allPenyiarList = [];
+  window._locallyAddedPenyiarNames = [];
   window._topAreaOrder = [];
   if (typeof mLayer !== 'undefined' && mLayer && mLayer.clearLayers) mLayer.clearLayers();
   selD = 'all';
@@ -1453,11 +1457,16 @@ function saveMapCache(areaData, penyiarList) {
     try {
       clearOldMapCacheKeys();
       const prev = JSON.parse(localStorage.getItem(MAP_CACHE_KEY) || '{}');
+      const sharedNameList = Array.isArray(penyiarList)
+        ? penyiarList
+        : (prev.penyiarList || prev.pelaporList || window._allPenyiarList || []);
       localStorage.setItem(MAP_CACHE_KEY, JSON.stringify({
         allPins: allP || [],
         // 空配列もサーバーの正として保存し、古いリストを復活させない
         areaData: Array.isArray(areaData) ? areaData : (prev.areaData || window._cachedAreaData || []),
-        penyiarList: Array.isArray(penyiarList) ? penyiarList : (prev.penyiarList || window._allPenyiarList || []),
+        // 報告者（Pelapor）と Penyiar は同一人物リストを共用する
+        penyiarList: sharedNameList,
+        pelaporList: sharedNameList,
         _ver: _lastAppliedVer || null,
         pinCount: (allP || []).length,
         savedAt: Date.now()
@@ -1501,7 +1510,7 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
   if (!r || !Array.isArray(r.allPins)) return;
   // キャッシュ側の空データは無視。サーバー側は0件でも正として反映し、
   // シートで消したピンがキャッシュから復活しないようにする。
-  if (fromCache && r.allPins.length === 0 && !(Array.isArray(r.areaData) && r.areaData.length > 0) && !(Array.isArray(r.penyiarList) && r.penyiarList.length > 0)) return;
+  if (fromCache && r.allPins.length === 0 && !(Array.isArray(r.areaData) && r.areaData.length > 0) && !(Array.isArray(r.penyiarList) && r.penyiarList.length > 0) && !(Array.isArray(r.pelaporList) && r.pelaporList.length > 0)) return;
   // サーバー優先: 件数がキャッシュ表示と違う場合はもちろん、
   // 同じ件数でもサーバーの内容で必ず上書きする。
   // ただし全く同じ _ver の再取得だけは再描画を省く（内容が同一のため）。
@@ -1582,45 +1591,90 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
     if (l) l.innerHTML = '<div class="option-item" onclick="selA(\'all\',\'Semua Wilayah\')">Semua Wilayah</div>';
   }
 
-  if (Array.isArray(r.penyiarList) && r.penyiarList.length > 0) {
-    let ps = document.getElementById('i-p');
-    ps.innerHTML = '<option value="">-- Pilih --</option>';
+  // 報告者（Pelapor）と Penyiar は同一人物リストを共用する。
+  // pelaporList だけ／penyiarList だけ届いても壊れないよう、両方をマージする。
+  const incomingPenyiarList = (Array.isArray(r.penyiarList) || Array.isArray(r.pelaporList))
+    ? [].concat(Array.isArray(r.penyiarList) ? r.penyiarList : [],
+                Array.isArray(r.pelaporList) ? r.pelaporList : [])
+    : null;
+  const locallyAddedPenyiarNames = Array.isArray(window._locallyAddedPenyiarNames)
+    ? window._locallyAddedPenyiarNames
+    : [];
+  // 初期データ取得中に追加した名前は、遅れて届いた古いスナップショットで消さない
+  const effectivePenyiarList = incomingPenyiarList
+    ? Array.from(new Map(
+        incomingPenyiarList.concat(locallyAddedPenyiarNames)
+          .map(name => String(name || '').replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .map(name => [name.toLowerCase(), name])
+      ).values()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    : null;
 
-    let newPs = document.getElementById('new-penyiar');
-    let newRep = document.getElementById('new-reporter');
-    if (newPs) newPs.innerHTML = '<option value="">-- Pilih --</option>';
-    if (newRep) newRep.innerHTML = '<option value="">-- Pilih --</option>';
-
-    window._allPenyiarList = r.penyiarList;
-
-    r.penyiarList.forEach(p => {
-      let o1 = document.createElement('option');
-      o1.value = o1.innerText = p;
-      ps.appendChild(o1);
-
-      if (newPs) {
-        let o2 = document.createElement('option');
-        o2.value = o2.innerText = p;
-        newPs.appendChild(o2);
-      }
-
-      if (newRep) {
-        let o3 = document.createElement('option');
-        o3.value = o3.innerText = p;
-        newRep.appendChild(o3);
-      }
+  if (effectivePenyiarList && effectivePenyiarList.length > 0) {
+    const penyiarSelectIds = ['i-p', 'new-penyiar', 'new-reporter'];
+    const currentPenyiarValues = {};
+    penyiarSelectIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) currentPenyiarValues[id] = el.value;
     });
-  } else if (!fromCache) {
+
+    window._allPenyiarList = effectivePenyiarList;
+    penyiarSelectIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = '<option value="">-- Pilih --</option>';
+      effectivePenyiarList.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        el.appendChild(opt);
+      });
+      const currentValue = currentPenyiarValues[id] || '';
+      if (currentValue && !effectivePenyiarList.includes(currentValue)) {
+        const opt = document.createElement('option');
+        opt.value = currentValue;
+        opt.textContent = currentValue;
+        el.appendChild(opt);
+      }
+      el.value = currentValue;
+    });
+
+    const detPenyiarLabel = document.getElementById('det-penyiar-label');
+    if (detPenyiarLabel) {
+      const value = currentPenyiarValues['i-p'] || '';
+      detPenyiarLabel.textContent = value || '-- Pilih --';
+      detPenyiarLabel.style.color = value ? '#000' : '#1a73e8';
+    }
+    const newPenyiarLabel = document.getElementById('new-penyiar-label');
+    if (newPenyiarLabel) {
+      const value = currentPenyiarValues['new-penyiar'] || '';
+      newPenyiarLabel.textContent = value || '-- Pilih --';
+      newPenyiarLabel.style.color = value ? '#000' : '#1a73e8';
+    }
+    const reporterLabel = document.getElementById('reporter-label');
+    if (reporterLabel) {
+      const value = currentPenyiarValues['new-reporter'] || '';
+      reporterLabel.textContent = value || '-- Pilih --';
+      reporterLabel.style.color = value ? '#000' : '#1a73e8';
+    }
+  } else if (!fromCache && incomingPenyiarList) {
     // サーバーが伝道者0件なら、古いリストも画面・キャッシュから消す
     window._allPenyiarList = [];
     ['i-p', 'new-penyiar', 'new-reporter'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = '<option value="">-- Pilih --</option>';
     });
+    ['det-penyiar-label', 'new-penyiar-label', 'reporter-label'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = '-- Pilih --';
+        el.style.color = '#1a73e8';
+      }
+    });
   }
 
   if (!fromCache) {
-    saveMapCache(areaList, r.penyiarList);
+    saveMapCache(areaList, effectivePenyiarList || r.penyiarList || r.pelaporList);
   }
   fP();
 }
@@ -1902,9 +1956,11 @@ function refreshPenyiarOptions() {
 
 let _addingPenyiar = false;
 
-function addPenyiarFromInput(context) {
+// 報告者（Pelapor）と Penyiar は同一人物リスト（window._allPenyiarList）を
+// 共用する。どちらから追加しても、両方のプルダウンに反映される。
+function addSharedNameFromInput(options) {
   if (_addingPenyiar) return;
-  const input = document.getElementById(context + '-penyiar-new-name');
+  const input = document.getElementById(options.inputId);
   if (!input) return;
   const name = input.value.replace(/\s+/g, ' ').trim();
   if (!name) {
@@ -1922,9 +1978,11 @@ function addPenyiarFromInput(context) {
     document.getElementById('new-penyiar-new-name'),
     document.getElementById('new-penyiar-add-btn'),
     document.getElementById('det-penyiar-new-name'),
-    document.getElementById('det-penyiar-add-btn')
+    document.getElementById('det-penyiar-add-btn'),
+    document.getElementById('new-reporter-new-name'),
+    document.getElementById('new-reporter-add-btn')
   ].filter(Boolean);
-  const addButton = document.getElementById(context + '-penyiar-add-btn');
+  const addButton = document.getElementById(options.buttonId);
   const originalButtonText = addButton ? addButton.textContent : '';
 
   _addingPenyiar = true;
@@ -1937,18 +1995,21 @@ function addPenyiarFromInput(context) {
     if (addButton) addButton.textContent = originalButtonText;
   };
 
-  google.script.run
+  const runner = google.script.run
     .withSuccessHandler(result => {
       finish();
       const savedName = String((result && result.name) || name).trim();
+      if (!Array.isArray(window._locallyAddedPenyiarNames)) window._locallyAddedPenyiarNames = [];
+      if (!window._locallyAddedPenyiarNames.some(n => String(n).toLowerCase() === savedName.toLowerCase())) {
+        window._locallyAddedPenyiarNames.push(savedName);
+      }
       if (!Array.isArray(window._allPenyiarList)) window._allPenyiarList = [];
       window._allPenyiarList.push(savedName);
       refreshPenyiarOptions();
       input.value = '';
-      const search = document.getElementById(context + '-penyiar-search');
+      const search = document.getElementById(options.searchId);
       if (search) search.value = '';
-      if (context === 'new') selectNewPenyiar(savedName);
-      else selectDetPenyiar(savedName);
+      options.select(savedName);
       if (typeof saveMapCache === 'function' && Array.isArray(allP) && allP.length > 0) {
         saveMapCache(window._cachedAreaData || [], window._allPenyiarList);
       }
@@ -1964,8 +2025,32 @@ function addPenyiarFromInput(context) {
       if (typeof showToast === 'function') {
         showToast('Gagal menambah nama: ' + ((err && err.message) || err));
       }
-    })
-    .addPenyiar(name);
+    });
+  if (options.action === 'addPelapor') runner.addPelapor(name);
+  else runner.addPenyiar(name);
+}
+
+function addPenyiarFromInput(context) {
+  addSharedNameFromInput({
+    inputId: context + '-penyiar-new-name',
+    buttonId: context + '-penyiar-add-btn',
+    searchId: context + '-penyiar-search',
+    action: 'addPenyiar',
+    select: savedName => {
+      if (context === 'new') selectNewPenyiar(savedName);
+      else selectDetPenyiar(savedName);
+    }
+  });
+}
+
+function addPelaporFromInput() {
+  addSharedNameFromInput({
+    inputId: 'new-reporter-new-name',
+    buttonId: 'new-reporter-add-btn',
+    searchId: 'new-reporter-search',
+    action: 'addPelapor',
+    select: savedName => selectReporter(savedName)
+  });
 }
 
 function selectDetPenyiar(name) {
@@ -2068,15 +2153,20 @@ function goL(isAuto = false) {
   );
 }
 
+let _toastHideTimer = null;
+let _toastResetTimer = null;
+
 function showToast(message) {
   let toast = document.getElementById("copied-toast");
   if (!toast) return;
 
+  if (_toastHideTimer) clearTimeout(_toastHideTimer);
+  if (_toastResetTimer) clearTimeout(_toastResetTimer);
   toast.innerText = message;
   toast.classList.add("show");
-  setTimeout(() => {
+  _toastHideTimer = setTimeout(() => {
     toast.classList.remove("show");
-    setTimeout(() => {
+    _toastResetTimer = setTimeout(() => {
       toast.innerText = "✨ Copied!";
     }, 300);
   }, 2500);
@@ -3633,6 +3723,10 @@ function runAutoGrouping() {
       <div id="reporter-dropdown" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; margin-top:4px; box-shadow:0 6px 18px rgba(0,0,0,0.15); overflow:hidden;">
         <input type="text" id="new-reporter-search" placeholder="Cari pelapor..." oninput="renderReporterList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
         <div id="reporter-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
+        <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
+          <input type="text" id="new-reporter-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPelaporFromInput();}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+          <button type="button" id="new-reporter-add-btn" onclick="addPelaporFromInput()" style="width:100%; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
+        </div>
       </div>
     </div>
 
@@ -3725,9 +3819,9 @@ function runAutoGrouping() {
       <div id="new-penyiar-dropdown" style="display:none; border:1px solid #ccc; border-radius:8px; background:#fff; margin-top:4px; box-shadow:0 6px 18px rgba(0,0,0,0.15); overflow:hidden;">
         <input type="text" id="new-penyiar-search" placeholder="Cari penyiar..." oninput="renderNewPenyiarList()" style="height:38px !important; min-height:38px !important; max-height:38px !important; padding:6px 10px !important; border:none !important; border-bottom:1px solid #eee !important; border-radius:0 !important; font-size:16px;">
         <div id="new-penyiar-list-items" style="max-height:170px; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
-        <div style="display:flex; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
-          <input type="text" id="new-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addPenyiarFromInput('new');}" style="flex:1; min-width:0; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
-          <button type="button" id="new-penyiar-add-btn" onclick="addPenyiarFromInput('new')" style="flex:0 0 auto; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
+        <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid #eee; background:#f8fbff;">
+          <input type="text" id="new-penyiar-new-name" maxlength="80" placeholder="＋ Nama baru / 新しい名前" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPenyiarFromInput('new');}" style="width:100%; box-sizing:border-box; height:40px !important; min-height:40px !important; max-height:40px !important; padding:6px 10px !important; border:1px solid #bcd3f5 !important; border-radius:8px !important; font-size:16px; background:#fff;">
+          <button type="button" id="new-penyiar-add-btn" onclick="addPenyiarFromInput('new')" style="width:100%; height:40px; padding:0 12px; border:none; border-radius:8px; background:#1a73e8; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">＋ Tambah</button>
         </div>
       </div>
     </div>
