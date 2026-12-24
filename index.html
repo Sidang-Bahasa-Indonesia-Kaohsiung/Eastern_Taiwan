@@ -128,7 +128,7 @@ html, body {
   align-items: center;
 }
 .search-btn, .draw-toggle-btn { width: 44px; height: 44px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,.15); cursor: pointer; border: 3px solid #0f766e; box-sizing: border-box; margin: 0; padding: 0; transition: background 0.2s; }
-.draw-toggle-btn.active-mode { background: #4285F4; }
+.draw-toggle-btn.active-mode { background: #0f766e; }
 .draw-toggle-btn.active-mode svg { stroke: #fff; }
 
 #drawOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 8000; display: none; touch-action: none; cursor: crosshair; }
@@ -254,7 +254,7 @@ html, body {
 .fab { width: 50px; height: 50px; border-radius: 50%; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; transition: transform 0.1s; }
 .fab:active { transform: scale(0.95); }
 .fab-main { background: linear-gradient(90deg, #EA4335 50%, #000 50%); }
-.fab-loc { background:#fff; }
+.fab-loc { background:#fff; border:3px solid #0f766e; box-sizing:border-box; color:#0f766e; }
 .custom-div-icon { background: 0 0; border: none; }
 
 .user-location-icon {
@@ -445,7 +445,7 @@ html, body {
 <div class="header-wrapper">
   <div class="left-action-group">
     <button id="infoBtn" class="info-btn">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"></circle>
         <line x1="12" y1="16" x2="12" y2="12"></line>
         <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -453,7 +453,7 @@ html, body {
     </button>
 
     <button class="plus-form-btn" onclick="showPlusModal()">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
       </svg>
@@ -474,12 +474,12 @@ html, body {
 
   <div class="right-action-group">
     <button class="search-btn" onclick="tglSearch()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
     </button>
     <button id="drawBtn" class="draw-toggle-btn" onclick="tglDraw()">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
       </svg>
     </button>
@@ -623,7 +623,7 @@ html, body {
 </div>
 </div>
 
-<div class="fab-group" style="left:12px;"><button class="fab fab-loc" onclick="goL()"><svg width="30" height="30" viewBox="0 0 24 24" fill="#4285F4"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg></button></div>
+<div class="fab-group" style="left:12px;"><button class="fab fab-loc" onclick="goL()"><svg width="30" height="30" viewBox="0 0 24 24" fill="#0f766e"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg></button></div>
 <div class="fab-group" style="right:12px;"><button class="fab fab-main" onclick="tglS()"><svg id="fab-i" width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.59 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.41 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></button></div>
 <div id="overlay" onclick="cls()"></div>
 <div id="detP" class="modal">
