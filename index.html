@@ -628,7 +628,7 @@ html, body {
 <div id="overlay" onclick="cls()"></div>
 <div id="detP" class="modal">
 <div id="v-alm"></div>
-<div id="v-sidang" style="display:none; background:#eef4ff; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:15px; color:#1a3a6b; border:1px solid #d3e0f5; font-weight:700; word-break:break-word;"></div>
+<div id="v-sidang" style="display:none; background:#eef4ff; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:15px; color:#1a3a6b; border:1px solid #d3e0f5; font-weight:700; word-break:break-word; white-space:pre-line;"></div>
 <button id="gm-l" class="gmap-btn">Google Maps</button>
  <div class="form-group">
   <label>💬 Catatan</label>
@@ -1107,7 +1107,7 @@ function opD(p) {
   if (sidangEl) {
     const sidangName = String(p.sidang || p.congregation || '').trim();
     if (sidangName) {
-      sidangEl.textContent = '🏠 Sidang（會眾名）: ' + sidangName;
+      sidangEl.textContent = '🏠 Sidang（會眾名）:\n' + sidangName;
       sidangEl.style.display = 'block';
     } else {
       sidangEl.textContent = '';
