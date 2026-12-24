@@ -142,6 +142,9 @@ html, body {
 .search-item { padding: 14px 15px; border-bottom: 1px solid #eee; font-size: 14px; cursor: pointer; line-height: 1.4; text-align: left; }
 .options-list { position:absolute; top:50px; left:0; width:100%; background:#fff; border-radius:15px; display:none; max-height:70vh; overflow-y:auto; box-shadow:0 8px 25px rgba(0,0,0,.3); z-index:10000; }
 .option-item { padding:18px; border-bottom:1px solid #eee; text-align:center; font-size:18px; cursor:pointer; font-weight:700; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; }
+.option-heading { padding:14px 18px 10px; border-bottom:1px solid #e5e7eb; text-align:center; font-size:19px; cursor:default; font-weight:900; letter-spacing:.08em; user-select:none; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; }
+.option-heading--hualien { color:#0f766e; background:#e6f4f1; border-top:3px solid #0f766e; }
+.option-heading--taitung { color:#c2410c; background:#fff1e6; border-top:3px solid #ea580c; }
 #overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); display:none; z-index:9000; }
 .modal {
   position: fixed;
@@ -421,6 +424,17 @@ html, body {
   background-color: #2563eb !important;
   color: #ffffff !important;
 }
+.ag-district-heading {
+  padding: 10px 12px 7px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  cursor: default;
+  user-select: none;
+}
+.ag-district-heading--hualien { color:#0f766e; background:#e6f4f1; border-top:3px solid #0f766e; }
+.ag-district-heading--taitung { color:#c2410c; background:#fff1e6; border-top:3px solid #ea580c; }
 </style>
 </head>
 <body>
@@ -1465,6 +1479,16 @@ function loadMapCache() {
 
 let _lastAppliedVer = null;
 
+// 地区プルダウンの見出し（選択不可）。Mes / Toko は建物の種類なので地区には入れない。
+const AREA_HEADINGS = { '花蓮縣': 'hualien', '台東縣': 'taitung' };
+function isAreaHeading(name) {
+  return Object.prototype.hasOwnProperty.call(AREA_HEADINGS, String(name || '').trim());
+}
+function isBuildingTypeName(name) {
+  const n = String(name || '').trim().toLowerCase();
+  return n === 'mes' || n === 'toko';
+}
+
 function applyMapData(r, changeDistrict = false, fromCache = false) {
   if (!r || !Array.isArray(r.allPins)) return;
   // キャッシュ側の空データは無視。サーバー側は0件でも正として反映し、
@@ -1483,11 +1507,13 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
     setNearestDistrict(targetLocation.lat, targetLocation.lon);
   }
 
-  let areaList = Array.isArray(r.areaData) && r.areaData.length > 0 ? r.areaData : [];
+  let areaList = Array.isArray(r.areaData) && r.areaData.length > 0
+    ? r.areaData.filter(a => a && a.name && !isBuildingTypeName(a.name))
+    : [];
   if (areaList.length === 0 && allP.length > 0) {
     const seen = new Set();
     allP.forEach(p => {
-      if (!p.isUniversity && p.district && !seen.has(p.district)) {
+      if (!p.isUniversity && p.district && !isBuildingTypeName(p.district) && !seen.has(p.district)) {
         seen.add(p.district);
         areaList.push({ name: p.district, lat: p.lat, lon: p.lon });
       }
@@ -1501,40 +1527,43 @@ function applyMapData(r, changeDistrict = false, fromCache = false) {
     if (distSel) {
       const prevVal = distSel.value;
       distSel.innerHTML = '<option value="">-- Pilih --</option>';
+      let currentGroup = null;
       areaList.forEach(a => {
+        const name = String(a.name || '').trim();
+        if (isAreaHeading(name)) {
+          // 見出しは optgroup なので選択できない（太文字で表示される）
+          currentGroup = document.createElement('optgroup');
+          currentGroup.label = name;
+          currentGroup.style.fontWeight = '900';
+          currentGroup.style.color = AREA_HEADINGS[name] === 'hualien' ? '#0f766e' : '#c2410c';
+          distSel.appendChild(currentGroup);
+          return;
+        }
         const o = document.createElement('option');
         o.value = o.innerText = a.name;
-        distSel.appendChild(o);
+        (currentGroup || distSel).appendChild(o);
       });
-      if (prevVal) distSel.value = prevVal;
+      if (prevVal && !isAreaHeading(prevVal) && !isBuildingTypeName(prevVal)) distSel.value = prevVal;
     }
     let l = document.getElementById('optL');
     l.innerHTML = '<div class="option-item" onclick="selA(\'all\',\'Semua Wilayah\')">Semua Wilayah</div>';
 
     window._topAreaOrder = areaList.map(a => a.name);
     areaList.forEach(a => {
+      const name = String(a.name || '').trim();
       let d = document.createElement('div');
-      d.className = 'option-item';
       d.innerText = a.name;
-      if (a.name.includes("高雄市")) d.style.color = "#000000";
-      else if (a.name.includes("屏東縣")) d.style.color = "#4285F4";
-      d.onclick = () => selA(a.name, a.name, a.lat, a.lon);
+      if (isAreaHeading(name)) {
+        // 地域全体の見出し: 太文字＋色付き、クリックしても選択されない
+        d.className = 'option-heading option-heading--' + AREA_HEADINGS[name];
+        d.setAttribute('aria-hidden', 'true');
+      } else {
+        d.className = 'option-item';
+        d.onclick = () => selA(a.name, a.name, a.lat, a.lon);
+      }
       l.appendChild(d);
     });
-
-    let mesDiv = document.createElement('div');
-    mesDiv.className = 'option-item';
-    mesDiv.innerText = 'Mes';
-    mesDiv.style.color = '#2E7D32';
-    mesDiv.onclick = () => selA('Mes', 'Mes');
-    l.appendChild(mesDiv);
-
-    let tokoDiv = document.createElement('div');
-    tokoDiv.className = 'option-item';
-    tokoDiv.innerText = 'Toko';
-    tokoDiv.style.color = '#6A1B9A';
-    tokoDiv.onclick = () => selA('Toko', 'Toko');
-    l.appendChild(tokoDiv);
+    // Mes / Toko は建物の種類なので、地区プルダウンには表示しない
   } else if (!fromCache) {
     // サーバーが地区0件なら、古い地区リストも画面から消す
     window._cachedAreaData = [];
@@ -2093,23 +2122,7 @@ function showNewsPopup() {
 }
 function closeNews() { document.getElementById('news-overlay').style.display = 'none'; }
 
-// 既存ピンの会衆名を候補（datalist）に入れる。表記ゆれ防止用
-function populateSidangList() {
-  const list = document.getElementById('sidang-list');
-  if (!list) return;
-  const names = [...new Set((allP || [])
-    .map(p => String(p.sidang || p.congregation || '').trim())
-    .filter(Boolean))].sort();
-  list.innerHTML = '';
-  names.forEach(name => {
-    const opt = document.createElement('option');
-    opt.value = name;
-    list.appendChild(opt);
-  });
-}
-
 function showPlusModal() {
-  populateSidangList();
   const modal = document.getElementById('plus-modal');
   const overlay = document.getElementById('plus-overlay');
   if (modal && overlay) {
@@ -2515,7 +2528,7 @@ function getAgDistrictOptions() {
   if (Array.isArray(window._topAreaOrder)) {
     window._topAreaOrder.forEach(name => {
       const clean = String(name || '').trim();
-      if (clean && !seen.has(clean)) {
+      if (clean && clean.toLowerCase() !== 'mes' && clean.toLowerCase() !== 'toko' && !seen.has(clean)) {
         seen.add(clean);
         list.push(clean);
       }
@@ -2524,7 +2537,7 @@ function getAgDistrictOptions() {
 
   if (Array.isArray(allP)) {
     allP.forEach(p => {
-      if (!p.isUniversity && p.district && p.district !== 'Lainnya') {
+      if (!p.isUniversity && p.district && p.district !== 'Lainnya' && String(p.district).trim().toLowerCase() !== 'mes' && String(p.district).trim().toLowerCase() !== 'toko') {
         const clean = String(p.district).trim();
         if (clean && !seen.has(clean)) {
           seen.add(clean);
@@ -2546,10 +2559,11 @@ function populateAgDistricts() {
   const list = getAgDistrictOptions();
   let currentVal = hiddenInput.value || 'all';
 
-  if (currentVal === 'all' && typeof selD !== 'undefined' && selD && selD !== 'all' && list.includes(selD)) {
+  const agHeadings = { '花蓮縣': 'hualien', '台東縣': 'taitung' };
+  if (currentVal === 'all' && typeof selD !== 'undefined' && selD && selD !== 'all' && list.includes(selD) && !agHeadings[selD]) {
     currentVal = selD;
   }
-  if (currentVal !== 'all' && !list.includes(currentVal)) {
+  if (currentVal !== 'all' && (!list.includes(currentVal) || agHeadings[currentVal])) {
     currentVal = 'all';
   }
 
@@ -2562,9 +2576,12 @@ function populateAgDistricts() {
   );
 
   listEl.innerHTML = items.map(item => {
+    const safeText = String(item.label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (agHeadings[item.value]) {
+      return `<div class="ag-district-heading ag-district-heading--${agHeadings[item.value]}" aria-hidden="true">${safeText}</div>`;
+    }
     const isSelected = item.value === currentVal;
     const safeVal = String(item.value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    const safeText = String(item.label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const activeStyle = isSelected ? 'font-weight:800; color:#1a73e8; background:#eef5ff;' : 'font-weight:600; color:#222;';
     return `<div class="ag-district-option" onclick="selectAgDistrict('${safeVal}')" style="${activeStyle}">${isSelected ? '✓ ' : ''}${safeText}</div>`;
   }).join('');
@@ -3500,9 +3517,18 @@ function runAutoGrouping() {
     </div>
 
     <div class="form-group">
-      <label>⛪ Sidang（会衆名）<span style="color:red"> *</span></label>
-      <input type="text" id="new-sidang" list="sidang-list" placeholder="Nama sidang / 会衆名" autocomplete="off">
-      <datalist id="sidang-list"></datalist>
+      <label>⛪ Sidang（會眾名）<span style="color:red"> *</span></label>
+      <select id="new-sidang">
+        <option value="">-- Pilih --</option>
+        <option value="花蓮會眾">花蓮會眾</option>
+        <option value="吉安會眾">吉安會眾</option>
+        <option value="光復會眾">光復會眾</option>
+        <option value="玉里鎮北部會眾">玉里鎮北部會眾</option>
+        <option value="玉里鎮南部會眾">玉里鎮南部會眾</option>
+        <option value="成功會眾">成功會眾</option>
+        <option value="池上會眾">池上會眾</option>
+        <option value="關山會眾">關山會眾</option>
+      </select>
     </div>
 
     <div class="form-group">
