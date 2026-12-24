@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Peta Eastern Taiwan</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%230f766e%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2745%27%20font-family%3D%27sans-serif%27%20font-size%3D%2738%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3E%E6%9D%B1%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230f766e%22%2F%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2215%22%20r%3D%225%22%20fill%3D%22%2399f6e4%22%2F%3E%3Cpath%20d%3D%22M6%2043%20L23%2019%20L32%2031%20L39%2023%20L58%2043%20Z%22%20fill%3D%22%23ffffff%22%2F%3E%3Cpath%20d%3D%22M9%2049%20q6-5%2012%200%20t12%200%20t12%200%20t10%200%22%20fill%3D%22none%22%20stroke%3D%22%235eead4%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M14%2056%20q6-5%2012%200%20t12%200%20t12%200%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.75%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -437,9 +437,35 @@ html, body {
 .ag-district-heading--hualien { color:#0f766e; background:#e6f4f1; border-top:3px solid #0f766e; }
 .ag-district-heading--taitung { color:#c2410c; background:#fff1e6; border-top:3px solid #ea580c; }
 
+/* APP_PIN 認証画面（東部ティール） */
+#pin-gate { position:fixed; inset:0; z-index:30000; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; background:linear-gradient(160deg,#0f766e 0%,#115e59 55%,#134e4a 100%); font-family:sans-serif; }
+#pin-gate .pin-card { width:100%; max-width:340px; background:#fff; border-radius:24px; padding:30px 24px 24px; box-sizing:border-box; text-align:center; box-shadow:0 18px 45px rgba(0,0,0,.35); }
+#pin-gate .pin-badge { width:64px; height:64px; margin:0 auto 14px; border-radius:16px; overflow:hidden; box-shadow:0 6px 16px rgba(15,118,110,.35); }
+#pin-gate .pin-badge svg { width:100%; height:100%; display:block; }
+#pin-gate h1 { margin:0 0 6px; font-size:20px; color:#134e4a; }
+#pin-gate .pin-sub { margin:0 0 20px; font-size:14px; line-height:1.55; color:#475569; }
+#pin-gate input { width:100%; box-sizing:border-box; height:54px; padding:10px 14px; border:2px solid #99d5cc; border-radius:14px; font-size:22px; letter-spacing:.35em; text-align:center; outline:none; background:#f0fdfa; color:#134e4a; }
+#pin-gate input:focus { border-color:#0f766e; background:#fff; }
+#pin-gate button { width:100%; height:52px; margin-top:14px; border:none; border-radius:14px; background:#0f766e; color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
+#pin-gate button:disabled { opacity:.55; cursor:default; }
+#pin-gate .pin-error { min-height:20px; margin:12px 0 0; font-size:13.5px; line-height:1.5; color:#d93025; font-weight:700; }
+#pin-gate .pin-checking { margin:12px 0 0; font-size:13.5px; color:#0f766e; font-weight:700; display:none; }
 </style>
 </head>
 <body>
+<div id="pin-gate" role="dialog" aria-modal="true" aria-labelledby="pin-gate-title">
+  <div class="pin-card">
+    <div class="pin-badge" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gunung dan laut / 山與海"><rect width="64" height="64" rx="14" fill="#0f766e"/><circle cx="47" cy="15" r="5" fill="#99f6e4"/><path d="M6 43 L23 19 L32 31 L39 23 L58 43 Z" fill="#ffffff"/><path d="M9 49 q6-5 12 0 t12 0 t12 0 t10 0" fill="none" stroke="#5eead4" stroke-width="3.6" stroke-linecap="round"/><path d="M14 56 q6-5 12 0 t12 0 t12 0" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="3.2" stroke-linecap="round"/></svg></div>
+    <h1 id="pin-gate-title">Peta Eastern Taiwan</h1>
+    <p class="pin-sub">Masukkan PIN untuk membuka peta.<br>請輸入 PIN 以開啟地圖。</p>
+    <input id="pin-gate-input" type="password" inputmode="numeric" autocomplete="off"
+           placeholder="PIN" aria-label="PIN"
+           onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitAppPin();}">
+    <button id="pin-gate-btn" type="button" onclick="submitAppPin()">Masuk / 進入</button>
+    <p id="pin-gate-checking" class="pin-checking">Memeriksa PIN… / 確認中…</p>
+    <p id="pin-gate-error" class="pin-error" role="alert"></p>
+  </div>
+</div>
 <div id="copied-toast" class="copied-toast">✨ Copied!</div>
 
 <div class="header-wrapper">
@@ -695,6 +721,152 @@ html, body {
 // ============================================================
 const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz2mbA-Lhg_L6SZwXvr5x3EuMU3SJm55sQYKR3z3wvxBV5KJuDouolT5Xh5EtzUpq3vyg/exec"; // ← ここに新しいGASのウェブアプリURLを貼る
 
+// ============================================================
+// APP_PIN 認証
+// PINはこの端末の localStorage にだけ保存し、全GASリクエストに付ける。
+// PINの値自体はコードに書かない。照合はGAS側（スクリプトプロパティ）。
+// 認証が通るまでキャッシュのピンも表示せず、データ取得もしない。
+// ============================================================
+const APP_PIN_STORAGE_KEY = 'peta_eastern_taiwan_app_pin_v1';
+let appPin = '';
+try { appPin = localStorage.getItem(APP_PIN_STORAGE_KEY) || ''; } catch (e) {}
+let pinAuthenticated = false;
+let pinAuthInProgress = false;
+let pinGateStarted = false;
+
+function showPinGate(message) {
+  const gate = document.getElementById('pin-gate');
+  if (gate) gate.style.display = 'flex';
+  const checking = document.getElementById('pin-gate-checking');
+  if (checking) checking.style.display = 'none';
+  const err = document.getElementById('pin-gate-error');
+  if (err) err.textContent = message || '';
+  const input = document.getElementById('pin-gate-input');
+  const btn = document.getElementById('pin-gate-btn');
+  if (input) input.disabled = false;
+  if (btn) btn.disabled = false;
+  if (input && message) {
+    input.value = '';
+    setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+}
+
+function showPinChecking() {
+  const gate = document.getElementById('pin-gate');
+  if (gate) gate.style.display = 'flex';
+  const checking = document.getElementById('pin-gate-checking');
+  if (checking) checking.style.display = 'block';
+  const err = document.getElementById('pin-gate-error');
+  if (err) err.textContent = '';
+  const input = document.getElementById('pin-gate-input');
+  const btn = document.getElementById('pin-gate-btn');
+  if (input) input.disabled = true;
+  if (btn) btn.disabled = true;
+}
+
+function hidePinGate() {
+  const gate = document.getElementById('pin-gate');
+  if (gate) gate.style.display = 'none';
+}
+
+function clearStoredAppPin() {
+  appPin = '';
+  try { localStorage.removeItem(APP_PIN_STORAGE_KEY); } catch (e) {}
+}
+
+// 認証成功後: 初期データは照合時の取得結果をそのまま使う
+function onPinAuthenticated(initialData) {
+  pinAuthenticated = true;
+  pinAuthInProgress = false;
+  hidePinGate();
+  if (typeof map === 'undefined' || !map) {
+    // 地図の初期化前（CDN読み込み待ち）なら init 側で反映する
+    window._pendingInitialData = initialData || null;
+    return;
+  }
+  if (initialData) {
+    initialFetchStarted = true;
+    applyMapData(initialData, false, false);
+  } else if (allP.length === 0) {
+    startInitialFetch();
+  }
+  if (window.parent === window) goL(true);
+}
+
+function verifyAppPin(pin) {
+  if (pinAuthInProgress) return;
+  pinAuthInProgress = true;
+  appPin = pin;
+  showPinChecking();
+  google.script.run
+    .withSuccessHandler(r => {
+      try { localStorage.setItem(APP_PIN_STORAGE_KEY, pin); } catch (e) {}
+      onPinAuthenticated(r);
+    })
+    .withFailureHandler(err => {
+      pinAuthInProgress = false;
+      if (err && err.code === 'UNAUTHORIZED') {
+        clearStoredAppPin();
+        showPinGate('PIN salah. Silakan coba lagi. / PIN不正確，請再試一次。');
+      } else if (err && err.code === 'AUTH_NOT_CONFIGURED') {
+        showPinGate('APP_PIN belum diatur di server. / 伺服器尚未設定 APP_PIN。');
+      } else {
+        // 通信エラー時はPINを消さず、再試行できるようにする
+        showPinGate('Gagal memeriksa PIN. Periksa koneksi lalu coba lagi. / 無法確認 PIN，請檢查網路後再試一次。');
+        const input = document.getElementById('pin-gate-input');
+        if (input && !input.value) input.value = pin;
+      }
+      console.error('PIN verification error:', err && err.message ? err.message : err);
+    })
+    .getInitialData(23.8, 120.9);
+}
+
+function submitAppPin() {
+  const input = document.getElementById('pin-gate-input');
+  const entered = input ? input.value.trim() : '';
+  const pin = entered || appPin;
+  if (!pin) {
+    showPinGate('Masukkan PIN. / 請輸入 PIN。');
+    return;
+  }
+  verifyAppPin(pin);
+}
+
+// init から呼ぶ。保存済みPINがあれば自動で照合し、無ければ入力画面のまま待つ
+function startPinGate() {
+  if (pinAuthenticated) {
+    const pending = window._pendingInitialData;
+    window._pendingInitialData = null;
+    if (pending) {
+      initialFetchStarted = true;
+      applyMapData(pending, false, false);
+    } else if (allP.length === 0) {
+      startInitialFetch();
+    }
+    if (window.parent === window) goL(true);
+    return;
+  }
+  if (pinGateStarted) return;
+  pinGateStarted = true;
+  if (appPin) {
+    verifyAppPin(appPin);
+  } else {
+    showPinGate('');
+    const input = document.getElementById('pin-gate-input');
+    if (input) setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+}
+
+// 使用中にPINが変わった等で認証エラーになったら、保存済みPINを消して入力画面へ戻す
+function handleAppPinUnauthorized() {
+  if (!pinAuthenticated) return;
+  pinAuthenticated = false;
+  pinGateStarted = true;
+  initialFetchStarted = false;
+  clearStoredAppPin();
+  showPinGate('PIN salah. Silakan masukkan PIN yang baru. / PIN不正確，請輸入新的 PIN。');
+}
+
 if (typeof window.google === 'undefined') {
   window.google = {
     script: {
@@ -709,25 +881,35 @@ if (typeof window.google === 'undefined') {
             }
             const url = isPost
               ? GAS_API_URL
-              : `${GAS_API_URL}?action=${encodeURIComponent(action)}&args=${encodeURIComponent(JSON.stringify(args))}`;
+              : `${GAS_API_URL}?action=${encodeURIComponent(action)}&args=${encodeURIComponent(JSON.stringify(args))}&pin=${encodeURIComponent(appPin || '')}`;
             const options = isPost
               ? {
                   method: 'POST',
                   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify({ action, args }),
+                  // PINはURLに残らないよう本文で送る
+                  body: JSON.stringify({ action, args, pin: appPin || '' }),
                   redirect: 'follow'
                 }
               : { method: 'GET', redirect: 'follow' };
             fetch(url, options)
               .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-              .then(json => { if (!json.ok) throw new Error(json.error || 'GAS Error'); if (onSuccess) onSuccess(json.data); })
+              .then(json => {
+                if (!json.ok) {
+                  const err = new Error(json.error || 'GAS Error');
+                  err.code = json.code || '';
+                  if (err.code === 'UNAUTHORIZED') handleAppPinUnauthorized();
+                  throw err;
+                }
+                if (onSuccess) onSuccess(json.data);
+              })
               .catch(err => { console.error('GAS API Error:', err); if (onFailure) onFailure(err); });
           };
           return {
             withSuccessHandler(fn) { return makeRunner(fn, onFailure); },
             withFailureHandler(fn) { return makeRunner(onSuccess, fn); },
-            getInitialData(...a) { call('getInitialData', a, false); },
-            getData(...a) { call('getData', a, false); },
+            // 読み取りもPOSTにしてPINをURLに残さない
+            getInitialData(...a) { call('getInitialData', a, true); },
+            getData(...a) { call('getData', a, true); },
             updateSpreadsheet(...a) { call('updateSpreadsheet', a, true); },
             saveNewAddress(...a) { call('saveNewAddress', a, true); },
             addPenyiar(...a) { call('addPenyiar', a, true); },
@@ -793,15 +975,8 @@ function init() {
       overlay.addEventListener('touchend', dEnd);
     }
 
-    loadMapCache();
-    if (allP.length === 0) {
-      startInitialFetch();
-    } else {
-      fetchData(23.8, 120.9);
-    }
-    if (window.parent === window) {
-      goL(true);
-    }
+    // PIN認証が通るまでキャッシュ表示・データ取得・現在地取得をしない
+    startPinGate();
     map.on('moveend', fP);
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -1657,11 +1832,12 @@ window.addEventListener('message', (event) => {
       startInitialFetch();
     }
   } else if (event.data.type === 'updatePins' && event.data.data) {
-    applyMapData(event.data.data, false, false);
+    if (pinAuthenticated) applyMapData(event.data.data, false, false);
   }
 });
 
 function fetchData(la, lo, changeDistrict = false) {
+  if (!pinAuthenticated) return;
   if (isFetchingMapData) return;
   isFetchingMapData = true;
   google.script.run
@@ -1672,7 +1848,9 @@ function fetchData(la, lo, changeDistrict = false) {
     .withFailureHandler(err => {
       isFetchingMapData = false;
       console.error("fetchData error:", err);
-      alert("Gagal memuat data peta. Silakan coba lagi.");
+      if (!err || err.code !== 'UNAUTHORIZED') {
+        alert("Gagal memuat data peta. Silakan coba lagi.");
+      }
     })
     .getInitialData(la, lo);
 }
@@ -2034,6 +2212,7 @@ function selectDetPenyiar(name) {
 }
 
 function startInitialFetch() {
+  if (!pinAuthenticated) return;
   if (initialFetchStarted) return;
   initialFetchStarted = true;
 
@@ -2048,6 +2227,7 @@ function startInitialFetch() {
 let isLocating = false;
 
 function goL(isAuto = false) {
+  if (!pinAuthenticated) return;
   if (allP.length === 0 && !isFetchingMapData) {
     startInitialFetch();
   }
@@ -2602,6 +2782,9 @@ function safeStart() {
   init();
 }
 document.addEventListener("DOMContentLoaded", safeStart);
+// PIN照合はLeaflet(CDN)待ちと切り離し、DOM準備後すぐ始める
+// （CDNが読めなくても保存済みPINの自動照合と入力画面が動く）
+document.addEventListener("DOMContentLoaded", startPinGate);
 window.addEventListener("load", safeStart);
 if (document.readyState === "complete") {
   safeStart();
